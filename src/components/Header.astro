@@ -1,0 +1,29 @@
+---
+/** The bar at the top. The home page's tabs jump to its sections; every other page links between pages. */
+interface Props {
+  home?: boolean;
+  /** This page's address, to mark its tab. */
+  current?: string;
+}
+const { home = false, current } = Astro.props;
+
+const tabs = home
+  ? [['/', 'Home'], ['#why', 'What is MetroMaya'], ['#how', 'How It Works'], ['#industries', 'Fees'],
+     ['#estimate', 'Fees Estimator'], ['#offices', 'Offices']]
+  : [['/', 'Home'], ['/book.html', 'Book a slot'], ['/manage.html', 'Track a booking']];
+
+// Phones hide the tabs and show this one button: the page the visitor isn't on.
+const [actionHref, actionLabel] = current === '/book.html' ? ['/manage.html', 'Track a booking'] : ['/book.html', 'Book a slot'];
+---
+<header class:list={['site-header', !home && 'page-header']}>
+  <div class="nav">
+    <a class="brand" href="/" aria-label="MetroMaya home"><img class="brand-logo" src="/img/app-icon-192.png" alt="" width="36" height="36">MetroMaya<b>.</b></a>
+    <nav class="nav-links" aria-label="Main">
+      {tabs.map(([href, label]) => <a href={href} aria-current={href === current ? 'page' : undefined}>{label}</a>)}
+    </nav>
+    <div class="nav-actions">
+      {home && <a class="link" href="/manage.html">Track a booking</a>}
+      <a class="btn btn-outline btn-small" href={actionHref}>{actionLabel}</a>
+    </div>
+  </div>
+</header>

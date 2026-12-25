@@ -1,6 +1,6 @@
 """CTA flap strip: maya-hehehe.png -> maya-hehe-fly.webp (wing pivots (136,170) and (252,165), +/-14 deg)."""
 from pathlib import Path
-IMG = Path(__file__).resolve().parents[2] / 'src/main/resources/static/img'
+IMG = Path(__file__).resolve().parents[2] / 'public/img'
 import numpy as np, math, os
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi

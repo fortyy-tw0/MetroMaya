@@ -1,0 +1,60 @@
+---
+import Layout from '@/layouts/Layout.astro';
+---
+<Layout title="Privacy notice · MetroMaya" installable>
+  <main id="main" class="page">
+    <div class="page-narrow">
+      <div class="page-title">
+        <div>
+          <span class="eyebrow">Privacy</span>
+          <h1>Privacy notice</h1>
+          <p>How MetroMaya collects, uses and protects your personal information, under the Data Privacy Act of 2012 (Republic Act No. 10173).</p>
+        </div>
+      </div>
+
+      <article class="card prose">
+        <div class="alert alert-ok" role="note">MetroMaya is a prototype built as a course project. It is not an official government website, and no local government unit currently operates it.</div>
+
+        <h2>What we collect</h2>
+        <ul>
+          <li><b>Your booking:</b> business name and address, type of business, number of employees, the service, office, date and time you choose.</li>
+          <li><b>Your contact details:</b> the owner’s or representative’s full name, email address and mobile number.</li>
+          <li><b>Your verification:</b> a reference that tells us the same verified person made a booking, so we can limit each person to three active bookings.</li>
+        </ul>
+
+        <h2 id="egov">Verifying with eGovPH</h2>
+        <p>If you sign in with eGovPH, eGovPH sends us the profile details you agree to share. We keep only your eGovPH identifier, name, email address and mobile number. Your address is used once to fill in the form, and anything else eGovPH sends (such as ID numbers, photos or signatures) is discarded immediately and never stored or logged.</p>
+
+        <h2 id="id-scan">Scanning a government ID</h2>
+        <p>If you upload a photo of your ID, our server reads the text on it and deletes the photo straight away. The text, never the photo, is then sent through AssemblyAI’s LLM Gateway to an AI model (Anthropic’s Claude) that picks out your name, birth date, ID number, expiry date and address. We keep your name and a one-way scrambled reference made from your details, not your ID number itself. Expired IDs and documents that are not government IDs are rejected.</p>
+
+        <h2 id="location">Your location on the Office step</h2>
+        <p>If you press <b>Use my location</b>, your browser shares your position with this page only. To draw the route, the position is sent to the OpenStreetMap routing service (OSRM). If you type a starting place instead, that text is looked up with OpenStreetMap’s geocoder. If you open Google Maps, your position goes to Google. MetroMaya’s server never receives or stores your location.</p>
+
+        <h2 id="device">Saved on your device</h2>
+        <p>While you fill in the booking form, your answers (not your verified name or verification) are saved in your own browser so they come back if you close the page. They are deleted when you finish booking, press <b>Start over</b>, or after 14 days. Bookings you make or open on <a href="/manage.html">Track a booking</a> are also saved in your browser, without the private access code, so the details and check-in QR open with a weak signal. Remove them from that page at any time, or clear this site’s data in your browser. None of this is sent to our server.</p>
+
+        <h2 id="waitlist">Waitlist for fully booked days</h2>
+        <p>If you ask to be told when a place opens on a fully booked day, we store your email address with that office and date, send you one email when a place opens, and use it for nothing else.</p>
+
+        <h2>Why we use it</h2>
+        <p>To check that a real person is booking, to keep out spam and duplicate bookings, to book and manage your appointment, and to show you the fees, inspections and documents for your visit.</p>
+
+        <h2>Where it is kept</h2>
+        <p>Bookings are stored in a database (Supabase) that only MetroMaya’s server can read or change. To view or manage a booking, you need both its reference number and the private access code issued when you booked. The server stores a hash of that code for access checks. When email reminders are enabled, it also stores an encrypted copy so it can send your private link. The office check-in QR contains a separate lookup code that works only after authorized staff sign in. Staff check-ins, queue numbers, no-shows, and treasurer-verified city hall receipt records are stored with the booking. If email is configured, your address and booking details are sent to the email provider for confirmations and reminders.</p>
+
+        <h2>How long we keep it</h2>
+        <p class="placeholder">[To be set by the adopting office: how long bookings and verification references are kept after the appointment date.]</p>
+
+        <h2>Your rights</h2>
+        <p>Under RA 10173 you have the right to be informed, to access, to object, to correct, to have your data erased or blocked, to data portability, and to file a complaint with the National Privacy Commission. You can cancel a booking at any time on <a href="/manage.html">Track a booking</a>.</p>
+
+        <h2>Contact our Data Protection Officer</h2>
+        <p class="placeholder">[To be supplied by the adopting office: Data Protection Officer name, email address and office address.]</p>
+      </article>
+    </div>
+  </main>
+  <Fragment slot="scripts">
+    <script>import '@/client/common.js';</script>
+  </Fragment>
+</Layout>

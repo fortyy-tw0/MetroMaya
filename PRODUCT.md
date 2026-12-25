@@ -29,7 +29,7 @@ Fees, inspections, documents, identity verification and a confirmed office slot 
 
 ## Capabilities and Constraints
 
-- Java 21 backend with the JDK HTTP server, static HTML/CSS/vanilla JS front end, no build tool, no frameworks; Supabase storage; Vercel container hosting.
+- Astro with TypeScript: static pages, vanilla JS in the browser, a small server API; Supabase storage; Vercel hosting.
 - Fees shown are **sample rates for a course project, not official LGU fees**; this disclaimer must stay visible.
 - City hall addresses, barangays (PSA PSGC) and ZIP codes (PHLPost) are real.
 - **Not an official government website.** It must not use the GOVPH mark, the Republic of the Philippines seal, DICT or LGU logos, or anything implying it is official or endorsed. It may follow Philippine government website conventions and must carry a visible "prototype / not an official government website" notice.
@@ -43,7 +43,7 @@ Fees, inspections, documents, identity verification and a confirmed office slot 
 
 ## Evidence on Hand
 
-- Real: 17 city hall addresses and coordinates, barangay and ZIP data, the booking rules, Maya's art (`src/main/resources/static/img`, `tools/maya`).
+- Real: 17 city hall addresses and coordinates, barangay and ZIP data, the booking rules, Maya's art (`public/img`, `tools/maya`).
 - Absent and not to be fabricated: agency endorsements, adoption numbers, user counts, testimonials, official fees, service-level claims.
 
 ## Product Principles

@@ -1,9 +1,9 @@
 # MetroMaya: handoff for Claude Code
 
-This is a business-permit appointment system for an OOP course project. It has a Java 21 backend and a static vanilla HTML/CSS/JS front end. The mascot is **Maya**, a Eurasian tree sparrow dressed as a mail carrier.
+This is a business-permit appointment system for an OOP course project. It's an Astro 7 + TypeScript site: static pages with vanilla JS in the browser, and a small server API. The mascot is **Maya**, a Eurasian tree sparrow dressed as a mail carrier.
 
 - **Repo:** `fortyy-tw0/MetroMaya` (GitHub). This file is `CLAUDE.md` at the repo root, so Claude Code loads it automatically.
-- **Live:** https://metro-maya.vercel.app (Vercel project `metro-maya`, team `forty-tw0`, Hobby plan; the GitHub repo is now `fortyy-tw0/MetroMaya`). Vercel auto-deploys from `main` using its Container runtime with the root `Dockerfile`.
+- **Live:** https://metro-maya.vercel.app (Vercel project `metro-maya`, team `forty-tw0`, Hobby plan; the GitHub repo is now `fortyy-tw0/MetroMaya`). Vercel auto-deploys from `main` with the Astro preset (`vercel.json`). Until December 2026 this was a Java 21 app in a container; that version is in the git history.
 - **Brand:** **MetroMaya**. The slogan is **"Skip the line, get on business."** with a **soft gold wavy underline** under "get on business." (`.mark::before`). It's a repeating SVG wave at 55% opacity, sitting behind the letters and running straight through the descenders, so it looks like `text-decoration-style: wavy` with `text-decoration-skip-ink: none`. It draws in left to right (`clip-path`, about 1s) each time the hero comes into view; `common.js` toggles `.mark.hl`. Under reduced motion it shows without the animation. The user rejected a thick highlighter band and then asked for this wavy, see-through version based on a text-decoration reference.
 - **Disclaimer that must stay visible:** fees are *sample rates for a course project, not official LGU fees*.
 
@@ -12,77 +12,70 @@ This is a business-permit appointment system for an OOP course project. It has a
 ## 1. Run and deploy
 
 ```bash
-./run.sh                       # http://localhost:8080 (PORT env var changes it)
-
-# manual build/run (what Dockerfile does)
-rm -rf out && mkdir out && javac -d out $(find src/main/java -name '*.java')
-cp -r src/main/resources/. out/
-PORT=8097 java -cp out appointment.Main
+npm install
+npm run dev                  # http://localhost:4321
+npm run build && npm start   # the production build (PORT changes the port; reads .env)
+npm run check                # type errors
+npm test                     # tools/test_*.py against the production build
 ```
 
-- No dependencies: it uses `com.sun.net.httpserver` and no build tool.
-- **Deploy:** push to `main`, then Vercel (project `metro-maya`) builds `Dockerfile`.
-- **Container registry limit:** each deploy stores a ~66 MB image in the `dockerfile` repository, and the registry holds about 50. Once it's full, builds fail with "repository has reached the maximum allowed number of images". The Hobby dashboard has no Container Registry tab, so the user clears it with the Vercel CLI, keeping the newest few:
-  ```
-  vercel vcr image ls dockerfile --project metro-maya --limit 100
-  vercel vcr image rm dockerfile <image-id> --project metro-maya --yes
-  ```
-  Then redeploy. This was done on 2026-11-14: 47 old images deleted.
-- Vercel builds `Dockerfile` (`Dockerfile.vercel` is a copy, so keep them identical). The container listens on `PORT` (default 80 in the image). The Vercel project name must not contain underscores.
-- **Bookings are stored in Supabase** (`SupabaseAppointmentRepository`, Supabase's REST API via the JDK HTTP client, no dependencies) when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) are set in Vercel. Without them `Main` falls back to `InMemoryAppointmentRepository` (local runs). The table is created by `supabase/migrations/20261114000000_create_appointments.sql` (RLS on, no policies, so only the server's secret key can read or write; a partial unique index also enforces one active booking per email + business + service). The key must never reach the browser.
-- **Verify before booking** (anti-bot): when eGov SSO (`EGOV_BASE_URL`, `EGOV_PARTNER_CODE`, `EGOV_PARTNER_SECRET`) and/or ID scanning (`ASSEMBLYAI_API_KEY` + a working `tesseract` binary) are set up, `/api/config` sends `verify { egov: {partnerCode, host} | null, idScan }` and book.js shows `#panel-verify` (stepper hidden) before the wizard. Options: the eGov SSO widget (`widgets.e.gov.ph/v1.0.0/egov-login.min.js`) → `POST /api/verify/egov` (`EgovVerifier`), or an ID photo → `POST /api/verify/id` (raw JPEG/PNG/WebP, ≤8 MB, type sniffed from bytes) → `IdScanner`: Tesseract TSV OCR on the server (temp file deleted at once) → lines tagged `[x=% y=% h=%]` → AssemblyAI LLM Gateway chat completions (`ID_SCAN_MODEL`, default `claude-sonnet-5-5`) returns JSON fields; rejects non-IDs and expired IDs. **The gateway strips images** (tested 2026-11-14: Claude answered "NO IMAGE", Gemini guessed), which is why OCR runs locally and only text goes out. The Dockerfiles `apk add tesseract-ocr tesseract-ocr-data-eng` (bigger image; mind the Vercel registry limit). Both return a stateless HMAC pass (`VerificationPass`, 30 min, key from `VERIFY_PASS_SECRET` or the eGov/AssemblyAI secrets) that `POST /api/appointments` requires as `verifyPass`; the booker's name and `verified_id` (`egov:<uniqid>` or `id:<sha256 of name+birthdate, else doc+number>`) come from the pass, max 3 active bookings per `verified_id`. An expired pass sends the user back to Verify, then to Review. Never store ID photos or log eGov response bodies (national ID, photo, signature). Migration `20261115000000_add_verified_id.sql`; `verified_id` is only written when set, so the table works before it runs.
+- Follows KahangKita's conventions (TypeScript, Supabase client on the server only, `/api/cron` + `CRON_SECRET`, `sin1`). Astro instead of Next.js, chosen because the site is mostly fixed pages.
+- `astro.config.mjs`: Node adapter locally, Vercel adapter when `VERCEL` is set. `keepHtmlAddresses` puts back `/book.html`-style files, which the Vercel adapter would otherwise turn into folders (it would break saved links and QR codes). `OCR_FILES` lists data files the Vercel function needs for ID scans. After changing either, run `VERCEL=1 npx astro build` and look in `.vercel/output`.
+- The `/api/*` routes need `export const prerender = false` in each file.
+- All settings are in `.env.example`. Read them through `env()` in `lib/app.ts` (run time), never `import.meta.env` (baked in at build time).
+- The Vercel project name must not contain underscores.
+- **Bookings are stored in Supabase** (`SupabaseAppointmentRepository`, `src/lib/repositories/supabase.ts`, `@supabase/supabase-js`) when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) are set in Vercel. Without them `lib/app.ts` falls back to the in-memory repositories (local runs). Vercel can run several instances at once, so `AppointmentService.keepPlace` re-counts a slot after saving and gives the place back if it went over capacity. The table is created by `supabase/migrations/20261114000000_create_appointments.sql` (RLS on, no policies, so only the server's secret key can read or write; a partial unique index also enforces one active booking per email + business + service). The key must never reach the browser.
+- **Verify before booking** (anti-bot): when eGov SSO (`EGOV_BASE_URL`, `EGOV_PARTNER_CODE`, `EGOV_PARTNER_SECRET`) and/or ID scanning (`ASSEMBLYAI_API_KEY`) are set up, `/api/config` sends `verify { egov: {partnerCode, host} | null, idScan }` and book.js shows `#panel-verify` (stepper hidden) before the wizard. Options: the eGov SSO widget (`widgets.e.gov.ph/v1.0.0/egov-login.min.js`) → `POST /api/verify/egov` (`EgovVerifier`), or an ID photo → `POST /api/verify/id` (raw JPEG/PNG/WebP, ≤8 MB, type sniffed from bytes) → `IdScanner`: tesseract.js + sharp on the server (`services/ocr.ts`; the photo stays in memory) → lines tagged `[x=% y=% h=%]` → AssemblyAI LLM Gateway chat completions (`ID_SCAN_MODEL`, default `claude-sonnet-5-5`) returns JSON fields; rejects non-IDs and expired IDs. **The gateway strips images** (tested 2026-11-14: Claude answered "NO IMAGE", Gemini guessed), which is why OCR runs locally and only text goes out. The browser shrinks photos over 3.5 MB first, because Vercel refuses request bodies over about 4.5 MB. Both return a stateless HMAC pass (`VerificationPass`, 30 min, key from `VERIFY_PASS_SECRET` or the eGov/AssemblyAI secrets) that `POST /api/appointments` requires as `verifyPass`; the booker's name and `verified_id` (`egov:<uniqid>` or `id:<sha256 of name+birthdate, else doc+number>`) come from the pass, max 3 active bookings per `verified_id`. An expired pass sends the user back to Verify, then to Review. Never store ID photos or log eGov response bodies (national ID, photo, signature). Migration `20261115000000_add_verified_id.sql`; `verified_id` is only written when set, so the table works before it runs.
 - **Month calendar** (Date and time step, Move to another time): `mountCalendar()` in common.js, modelled on NR Photography's booking calendar. `GET /api/availability?officeId=&month=` returns every day (open, closed reason: Past / Weekend / holiday name / outside window, places left of capacity); repository `countActiveByDateTime` does one query per month on Supabase. Levels: many (blue dot), few ≤25% (gold), full (red, disabled), closed (lock). Picking a day shows "N of M places left" and that day's slots.
 - **Demo fee payment** (modelled on Hermit's eGovPay demo): after booking (and on Track a booking) the applicant can pay online through QR Ph, e-wallet, online banking or LANDBANK, or skip online payment and pay at city hall. `POST /api/appointments/{ref}/pay` creates a PENDING `Payment` (txn = ref + `-P` and a code, amount = `amountDue()`: the quote scaled by `SampleCityRates`, same rounding as `scaleQuote`; keep the rates in sync with NCR_CITIES in common.js) → QR (qrcode-generator 1.4.4, SRI) to `/pay.html?txn=` → `POST /api/pay/{txn}/complete` → PAID with `AR-DEMO-YYYYMMDD-XXXXX`; the booking page polls and shows the acknowledgement receipt. The printout combines the confirmation and receipt only after a completed demo payment; otherwise it contains no payment details. Always labelled demo / not an official receipt. Stored in `appointments.payment` jsonb (migration `20261116000000_add_payment.sql`; only written once a payment exists).
 - **Private booking management:** `POST /api/appointments` returns a 32-byte random `managementToken` once. Its SHA-256 hash is stored (`management_token_hash`); `GET /api/appointments/{ref}` and cancel, reschedule, and start-payment actions require `X-Management-Token`. The private link carries the token in a URL fragment that `manage.html` removes before external scripts load. The check-in QR carries a separate random `checkin_code`, which only a role- and office-scoped staff session can resolve at `/api/staff/checkin/{code}`. Staff may reset lost or legacy codes after identity checks. If email notifications are configured, an AES-GCM encrypted copy of the token is stored for reminder links. Apply migrations through `20261122000000_add_notification_links.sql` in order before deploying with Supabase.
 - **Staff workspace:** `/staff.html` has password login and eight-hour signed bearer sessions. `STAFF_ADMIN_PASSWORD` plus `STAFF_SESSION_SECRET` bootstrap IT admin; no default password. Admin creates STAFF, TREASURER, DISTRICT_HEAD and additional ADMIN accounts, and can provision 17 separate city-head accounts with one-time random passwords. Staff can see their office's bookings, scan QR, check in, mark no-shows and add walk-ins; arrival assigns an office/day queue number. Heads also see monthly daily traffic charts, reconciliation, and edit their office's slot times/capacity, closures and service checklists. Treasurers verify city hall payments against official receipt numbers, distinct from online demo payments. Shared `OFFICE_ACCESS_KEY` routes were removed; old `office.html` redirects to staff login. For a fully booked test day, set `ALLOW_DEMO_SEED=true` and use the admin simulation tool. New migrations: `20261119000000_add_staff_accounts.sql`, `20261120000000_add_office_queue.sql`, `20261121000000_add_office_policies.sql`.
-- **Notifications:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `PUBLIC_BASE_URL`, and `MANAGEMENT_LINK_KEY` enable email confirmations, hourly checks for next-day reminders, and emails when a head moves a slot or closes its day. `NotificationService` uses Resend's API and idempotency key; `notification_events` records sent events. Without all settings email is off and staff must contact affected applicants. Run `tools/test_booking_access.py`, `tools/test_staff_access.py`, and `tools/test_notifications.py`.
+- **Notifications:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `PUBLIC_BASE_URL`, and `MANAGEMENT_LINK_KEY` enable email confirmations, next-day reminders sent once a day by Vercel cron (`/api/cron`, 09:00 UTC = 5 PM Manila, needs `CRON_SECRET`), and emails when a head moves a slot or closes its day. `NotificationService` uses Resend's API and idempotency key; `notification_events` records sent events. Without all settings email is off and staff must contact affected applicants. Tests: `npm test`.
 - **Waitlist for full days:** on the booking calendar a fully booked day stays clickable (`mountCalendar` `onFull`, class `.can-wait`) when `/api/config` says `waitlist: true` (that is, when confirmation emails can be sent). `POST /api/waitlist` (officeId, date, email) → `WaitlistService.join` (day must be open and full; max 5 waiting days per email). When a booking leaves a day (applicant cancel or reschedule, district-head move), `WaitlistService.placeOpened` emails everyone still waiting for that day once (`NotificationService.placeOpened`, event `waitlist:<id>`) and marks them notified. Table from `supabase/migrations/20261123000000_add_waitlist.sql` (run it before the waitlist works on the live site). Test: `tools/test_waitlist.py`.
 - **Saved booking progress:** book.js keeps the answers in `localStorage['metromaya.draft']` (service, address, business, contact, office, date, time, step; never the verify pass or a verified name) for 14 days. On return they are filled back in with a "Welcome back" note (`#draft-note`, "Start over"), and a draft that got past the Business step resubmits the form and lands on Date and time with the old pick. Cleared after booking.
 - **Dark mode follows the device:** with no stored choice the early `<head>` script and the toggle follow `prefers-color-scheme` (live, via a change listener). A tap that matches the device's setting removes the stored key; one that differs stores it. `meta[name=theme-color]` follows the theme.
-- **Installable app / offline:** `manifest.webmanifest` (icons from `tools/app-icon/build_icons.py`, built from the official logo `tools/app-icon/src/metromaya-logo.png`, Maya's face on brown) and `/sw.js` (network first with a 4 s timeout, cached copy otherwise; `/api/` is never cached; cdnjs and Google Fonts are kept cache-first). `savedBookings` in common.js keeps up to 5 bookings opened or made on this device (no access code) so Track a booking shows them, with the QR, offline (`#saved-card`, `#result-offline`). An "Install the app" button appears in the mobile menu and footer when the browser fires `beforeinstallprompt`. Bump `CACHE` in sw.js if the precache list changes.
+- **Installable app / offline:** `manifest.webmanifest` (icons from `tools/app-icon/build_icons.py`, built from the official logo `tools/app-icon/src/metromaya-logo.png`, Maya's face on brown) and `/sw.js` (network first with a 4 s timeout, cached copy otherwise; `/api/` is never cached; cdnjs and Google Fonts are kept cache-first). `savedBookings` in common.js keeps up to 5 bookings opened or made on this device (no access code) so Track a booking shows them, with the QR, offline (`#saved-card`, `#result-offline`). An "Install the app" button appears in the mobile menu and footer when the browser fires `beforeinstallprompt`. It finds the hashed `/_astro/` files by reading the pages, so they aren't listed. Bump `CACHE` in sw.js if `PAGES` or `FILES` changes.
 - **Commits:** author them as `fortyy-tw0` with no `Co-Authored-By` or session trailer lines; the owner wants no assistant listed as a contributor.
-- **Checking the live site:** curl from a sandbox may be blocked. A web-fetch of `/css/style.css` that greps for a new rule worked.
+- **Checking the live site:** curl from a sandbox may be blocked. Web-fetch the page, find its `/_astro/style.*.css` link, and look for a new rule there.
 - **Screenshots:** Playwright (Node) with Chromium. Clear `scroll-behavior` before using `scrollIntoView` in scripts, and re-measure element boxes after hover, because the page height changes as the API data loads.
 
 ---
 
-## 2. Backend (Java 21)
+## 2. Backend (TypeScript, `src/lib` and `src/pages/api`)
 
 ```
-src/main/java/appointment/
-  Main.java                         starts WebServer on $PORT
-  model/
-    Industry.java (abstract)        → RetailIndustry, FoodIndustry, ManufacturingIndustry,
-                                      ProfessionalServicesIndustry, HealthcareIndustry
-                                      (base fee, inspections, required documents, surcharges)
-    BusinessSize.java (enum)        MICRO/SMALL/MEDIUM/LARGE, constant-specific bodies
-                                      (fee multiplier, inspection factor, extra inspections/docs)
-    PermitService.java (abstract,   → NewPermitService, RenewalService, InspectionVisitService
-      final template quote())
-    Office, Appointment (quote snapshot), AppointmentStatus, Applicant, Business,
-    FeeBreakdown, FeeLine, InspectionType, Quote
-  repository/  AppointmentRepository (interface), InMemoryAppointmentRepository
-  service/     AppointmentService (booking rules), CatalogService, SlotInfo,
-               BookingException, NotFoundException
-  repository/  … + SupabaseAppointmentRepository (Supabase REST)
-  service/     … + HolidayCalendar, PhilippineHolidayCalendar
-  util/        Json (tiny reader + writer)
-  web/         WebServer, ApiHandler (routes, 503 when the database is unreachable), StaticHandler (serves /static; has webp MIME)
+src/lib/
+  models/        Industry (abstract) → RetailIndustry, FoodIndustry, ManufacturingIndustry,
+                   ProfessionalServicesIndustry, HealthcareIndustry (base fee, inspections, documents, surcharges)
+                 BusinessSize: MICRO/SMALL/MEDIUM/LARGE constants, each overriding the abstract methods
+                 PermitService (abstract, one shared quote()) → NewPermitService, RenewalService, InspectionVisitService
+                 Office, OfficePolicy, Appointment, Applicant, Business, Payment, CounterPayment, StaffAccount,
+                 FeeBreakdown, InspectionType
+  repositories/  types.ts (the interfaces), memory.ts, supabase.ts
+  services/      AppointmentService (booking rules), Catalog, holidays, StaffAuth, NotificationService,
+                 WaitlistService, verification (the pass), EgovVerifier, IdScanner, ocr, sampleCityRates
+  app.ts         builds everything from the environment, once per server
+  http.ts        api() / staffApi() / bookingApi() wrappers: JSON replies, errors, sign-in and role checks
+  json.ts        what the API sends for each object
+  dates.ts       dates are 'YYYY-MM-DD' strings and times 'HH:mm', always in APP_TIMEZONE
+src/pages/api/   one file per endpoint; [...path].ts answers unknown addresses in JSON
 ```
+
+An error thrown with a class from `errors.ts` shows its message to the visitor; anything else becomes a plain 500.
 
 These three hierarchies are the course's polymorphism showcase, so keep them intact:
 
 | Varies by | Design | Where |
 |---|---|---|
-| Industry | abstract class plus subclasses | `model/Industry.java` and its 5 subclasses |
-| Business size | enum with constant-specific methods | `model/BusinessSize.java` |
-| Service | abstract class with a final template method `quote()` | `model/PermitService.java` and its 3 subclasses |
+| Industry | abstract class plus subclasses | `models/Industry.ts` and its 5 subclasses |
+| Business size | fixed constants, each overriding abstract methods | `models/BusinessSize.ts` |
+| Service | abstract class with a fixed template method `quote()` | `models/PermitService.ts` and its 3 subclasses |
 
 **Booking rules:**
-- Weekdays only, **up to 3 months ahead** (`MAX_MONTHS_AHEAD`, `lastBookableDate()`), and **never on a Philippine regular holiday** (`HolidayCalendar` / `PhilippineHolidayCalendar`: fixed dates, Maundy Thursday and Good Friday from Easter, National Heroes Day on the last Monday of August; matches Proclamations 1006 (2026) and 1427 (2027)). Eid'l Fitr and Eid'l Adha are proclaimed yearly: add them to `PROCLAIMED`. `/api/config` and `/api/slots` send `maxDate`, `maxMonthsAhead` and `holidays`; `closedReason()` / `holidayHint()` in common.js apply the same rules in the browser.
+- Weekdays only, **up to 3 months ahead** (`MAX_MONTHS_AHEAD`, `lastBookableDate()`), and **never on a Philippine regular holiday** (`services/holidays.ts`: fixed dates, Maundy Thursday and Good Friday from Easter, National Heroes Day on the last Monday of August; matches Proclamations 1006 (2026) and 1427 (2027)). Eid'l Fitr and Eid'l Adha are proclaimed yearly: add them to `PROCLAIMED`. `/api/config` and `/api/slots` send `maxDate`, `maxMonthsAhead` and `holidays`; `closedReason()` / `holidayHint()` in common.js apply the same rules in the browser.
 - **Mobile number:** exactly 11 digits starting with 09 (`Applicant`, the form, and a check constraint in the table).
 - Hourly slots from 8:00 to 16:00, with no 12:00 slot.
-- **Offices:** one business permits office per city plus Pateros (`CatalogService`), with id = the front end's city id. Addresses are real (sourced Nov 2026 from city sites, DILG-NCR and news), including the building or floor where known. Each serves every service and size; slot capacities are sample values (2–4).
+- **Offices:** one business permits office per city plus Pateros (`services/Catalog.ts`), with id = the front end's city id. Addresses are real (sourced Nov 2026 from city sites, DILG-NCR and news), including the building or floor where known. Each serves every service and size; slot capacities are sample values (2–4).
 - Each office has its own slot capacity.
 - One active booking per email + business + service.
 - References look like `BPL-20261116-ABCDE`.
@@ -116,15 +109,14 @@ The user asked for one data change: `RetailIndustry.requiredDocuments()` returns
 ## 3. Front end
 
 ```
-src/main/resources/static/
-  index.html     landing page (hero, What is MetroMaya, How It Works, Fees/Industries, Fees Estimator, Offices, CTA)
-  book.html      5-step booking wizard (Service, Business, Office, Date and time, Review)
-  manage.html    track / cancel / reschedule by reference plus private access code
-  css/style.css  one stylesheet (~530 lines); tokens on :root
-  js/common.js   shared helpers + all page-wide behaviours (IIFEs)
-  js/landing.js  estimator, NCR city picker, industries, size cards, office card
-  js/book.js, js/manage.js
-  img/           Maya assets (see §5)
+src/pages/       index, book (5-step wizard), manage (track / cancel / reschedule), pay (demo checkout),
+                 staff, privacy, office (redirect), 404
+src/layouts/Layout.astro   <head>, theme script, notice strip, header, footer
+src/components/  NoticeStrip, Header (home tabs or page tabs), Footer
+src/styles/      style.css (tokens on :root), staff.css
+src/client/      browser modules: common.js (shared helpers + page-wide behaviours), landing, book, manage, pay,
+                 staff, ncr-places
+public/          img/ (Maya assets, see §5), favicon, manifest, sw.js
 tools/maya/      scripts + source PNGs that build the Maya assets (see §5)
 ```
 
@@ -219,7 +211,7 @@ tools/maya/      scripts + source PNGs that build the Maya assets (see §5)
 - **No defaults:** type of business starts on "Choose a type of business", employees is empty (placeholder "e.g. 5"), and the city starts on "Choose your city".
 - **The estimate only shows once type of business, employees (a whole number of at least 1) and city are filled in.** Until then the panel shows a checklist of what's missing.
 - **Address fields:** Address Line 1 (placeholder "Unit/Block No./Street/Subdivision"), then **City → Barangay → ZIP code** dropdowns. Barangay and ZIP stay disabled until a city is picked.
-  - The data is in `js/ncr-places.js` (`NCR_PLACES`), generated by `tools/places/build_places.py` from the PSA PSGC list (npm `psgc` 2.2.0) and the PHLPost ZIP directory (npm `zipcodes-ph` 1.1.2). Don't hand-edit it.
+  - The data is in `src/client/ncr-places.js` (`NCR_PLACES`), generated by `tools/places/build_places.py` from the PSA PSGC list (npm `psgc` 2.2.0) and the PHLPost ZIP directory (npm `zipcodes-ph` 1.1.2). Don't hand-edit it.
   - The 10 EMBO barangays and the Fort Bonifacio/EMBO ZIP codes are moved from Makati to Taguig. Manila's 897 numbered barangays are grouped by district in `<optgroup>`s.
   - **ZIP code is a typed input** (digits only, exactly 4, required), not a dropdown. If the barangay (or, in Manila, its district) matches a PHLPost area, its code becomes the placeholder and a note offers a "Use ####" button. Nothing is filled in automatically.
   - Typing a city name into Line 1 still selects it (`detectCity`).
@@ -230,7 +222,6 @@ tools/maya/      scripts + source PNGs that build the Maya assets (see §5)
 
 - **Step 3 (Office)** only shows the office for the city chosen in step 2 and pre-selects it, with a Google Maps directions link and the Pasig note.
   - **Office map:** Leaflet 1.9.4 (cdnjs, SRI-pinned) with OpenStreetMap tiles shows the hall (`at: [lat, lng]` on each `NCR_CITIES` entry, geocoded via Nominatim Nov 2026; San Juan = City Government Center, Pasig = temporary hall). "Use my location" (browser geolocation; auto-runs if permission is already granted) draws the fastest of OSRM's driving routes (`router.project-osrm.org`, alternatives=true, min duration) with time and distance. The link becomes "Open in Google Maps (live traffic)" with origin/destination. The user's position goes only to OSRM and Google, never to our server. OSRM's demo server is fair-use only; swap to a hosted router if traffic grows. The home page's Offices card takes its street address from the same `/api/offices` entry.
-- `javac` runs with `-encoding UTF-8` (Dockerfile, Dockerfile.vercel, run.sh) because office names contain ñ.
 
 ### NCR cities (`NCR_CITIES` in common.js, shared by landing.js and book.js)
 - The list has the 16 cities plus the municipality of Pateros, each with `hall`, `brgy` (from Wikipedia's list of Metro Manila city/municipal halls) and a **sample** `rate` multiplier.
@@ -253,7 +244,7 @@ tools/maya/      scripts + source PNGs that build the Maya assets (see §5)
   - just above the band's bottom brown line
 
   This applies to every pose.
-- **Poses** (`static/img`): `maya-hello` (booking page), `maya-ta-da` (wings up, eyes open; CTA standing and hero source), `maya-hey-you` (pointing; used in the estimator), `maya-hehehe` (eyes closed, laughing; used for CTA flying). The unused `maya-whoa` and `maya-lets-go` poses were deleted along with their sources. The browser-tab icon is the official logo (`/favicon.ico` 16/32/48 plus `/img/favicon-32.png`, linked on every page), built by `tools/app-icon/build_icons.py`.
+- **Poses** (`public/img`): `maya-hello` (booking page), `maya-ta-da` (wings up, eyes open; CTA standing and hero source), `maya-hey-you` (pointing; used in the estimator), `maya-hehehe` (eyes closed, laughing; used for CTA flying). The unused `maya-whoa` and `maya-lets-go` poses were deleted along with their sources. The browser-tab icon is the official logo (`/favicon.ico` 16/32/48 plus `/img/favicon-32.png`, linked on every page), built by `tools/app-icon/build_icons.py`.
 - **Animation rules the user cares about:**
   - The animation must be seamless. Don't animate cut-out parts on top of the body. The flap is rendered by bending the whole drawing.
   - Her size must not change between states (wink, takeoff).
@@ -271,7 +262,7 @@ tools/maya/build_strips.sh       # rebuild all 4 flap strips from the pose PNGs 
 tools/maya/apply_hat_piping.sh   # redo cap piping on every pose from src/before-piping/, then build_strips.sh
 ```
 
-| Asset in `static/img` | Source | Script |
+| Asset in `public/img` | Source | Script |
 |---|---|---|
 | `maya-fly-frames.webp` (hero, 9760×236) | `maya-ta-da.png` | `flap_hero.py` |
 | `maya-hey-fly.webp` (estimator, 8048×485) | `maya-hey-you.png` | `flap_estimator.py SRC DST` |
@@ -314,8 +305,8 @@ tools/maya/apply_hat_piping.sh   # redo cap piping on every pose from src/before
 ## 7. Open questions / next steps
 
 1. **Fees jump link:** resolved. Jumps now centre each section (see §3, Nav).
-2. **Persistence:** done in code (Supabase). Live only once the migration has run in the user's Supabase project and the two env vars are set in Vercel. Tested here against a local PostgREST stand-in, not the real project.
-3. **Repo cleanup (done):** unused images (`maya-mark`, `maya-whoa`, `maya-lets-go`) were deleted. The user deleted `src/test/` (SmokeTest), so `run-tests.sh` was removed. The `tools/test_booking_access.py`, `tools/test_staff_access.py`, and `tools/test_notifications.py` integration checks now cover the access and operations flows.
+2. **Persistence:** done in code (Supabase). Live only once the migration has run in the user's Supabase project and the two env vars are set in Vercel. Tested here against a local Postgres and PostgREST, not the real project.
+3. **Move to Astro (December 2026):** checked against the Java server request by request and page by page. Not yet checked on Vercel itself.
 4. **Booking page:** Maya next to the title is now 200px (128px on phones). Confirm with the user that she matches the "Book a slot" heading.
 5. **Mobile pass:**
    - Check the docs list inside the narrow inspections box.

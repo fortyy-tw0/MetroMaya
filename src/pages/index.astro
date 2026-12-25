@@ -1,0 +1,255 @@
+---
+import Layout from '@/layouts/Layout.astro';
+---
+<Layout title="MetroMaya · Skip the line, get on business."
+  description="Book a slot for a new business permit, an annual renewal or an inspection. See your fees, inspections and documents before you go."
+  current="/" home installable>
+  <link slot="head" rel="preload" as="image" href="/img/maya-fly-frames.webp" type="image/webp">
+  <main>
+    <!-- Hero: full-width white band, slogan in the middle, Maya peeking over a card -->
+    <section class="hero-band" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <h1 id="hero-title">Skip the line, <span class="mark">get on business.</span></h1>
+        <p class="lead">Book your permit appointment online. See your fees and documents before you go, then walk in at your time.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/book.html">Book a slot</a>
+          <a class="btn btn-outline" href="#estimate">Estimate my fees</a>
+        </div>
+      </div>
+
+      <div class="perch" id="perch">
+        <div class="perch-clip">
+          <div class="maya-fly" id="maya" role="img" aria-label="Maya, a sparrow in a navy mail-carrier cap, flapping her wings as she peeks over the card">
+            <div class="mf-frames"><img id="maya-frames" src="/img/maya-fly-frames.webp" alt="" width="9760" height="236" fetchpriority="high"></div>
+            <svg class="mf-eyes" viewBox="0 0 450 206" aria-hidden="true" focusable="false">
+              <defs>
+        <clipPath id="mf-sc-n"><ellipse cx="221.4" cy="114.4" rx="15.0" ry="15.4"/></clipPath>
+        <clipPath id="mf-sc-f"><ellipse cx="280.6" cy="109.8" rx="10.8" ry="13.4"/></clipPath>
+        <radialGradient id="mf-ig" cx="50%" cy="78%" r="70%"><stop offset="0" stop-color="#9C6A42"/><stop offset=".6" stop-color="#6B4126"/><stop offset="1" stop-color="#4A2A16"/></radialGradient>
+      </defs>
+      <ellipse cx="221.4" cy="114.4" rx="17.4" ry="17.8" fill="#3A2416"/>
+      <ellipse cx="221.4" cy="114.4" rx="15.0" ry="15.4" fill="#FFFDF8"/>
+      <g clip-path="url(#mf-sc-n)">
+        <g transform="translate(222.2 115.0)">
+          <g class="mf-look" data-max="3.2">
+            <circle r="11.5" fill="url(#mf-ig)" stroke="#3B2112" stroke-width="1.61"/>
+            <circle r="5.98" fill="#2A170C"/>
+            <circle cx="-4.60" cy="-5.98" r="3.45" fill="#FFFFFF"/>
+            <circle cx="5.52" cy="4.83" r="1.84" fill="#FFFFFF" opacity=".9"/>
+          </g>
+        </g>
+      </g>
+      <ellipse cx="280.6" cy="109.8" rx="13.0" ry="15.6" fill="#3A2416"/>
+      <ellipse cx="280.6" cy="109.8" rx="10.8" ry="13.4" fill="#FFFDF8"/>
+      <g clip-path="url(#mf-sc-f)">
+        <g transform="translate(277.4 110.6)">
+          <g class="mf-look" data-max="2.4">
+            <circle r="10.3" fill="url(#mf-ig)" stroke="#3B2112" stroke-width="1.44"/>
+            <circle r="5.36" fill="#2A170C"/>
+            <circle cx="-4.12" cy="-5.36" r="3.09" fill="#FFFFFF"/>
+            <circle cx="4.94" cy="4.33" r="1.65" fill="#FFFFFF" opacity=".9"/>
+          </g>
+        </g>
+      </g>
+            </svg>
+            <img class="mf-beak" id="maya-beak" src="/img/maya-fly-beak.png" alt="" width="450" height="206" fetchpriority="high">
+          </div>
+        </div>
+        <div class="perch-card">
+          <div class="fact">
+            <span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>
+            <div><b>Three services</b><span>New permit, renewal or inspection</span></div>
+          </div>
+          <div class="fact">
+            <span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <div><b>Weekdays, 8 AM to 5 PM</b><span>Book up to 3 months ahead</span></div>
+          </div>
+          <div class="fact">
+            <span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+            <div><b>No account needed</b><span>Just your reference number</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why book online -->
+    <section class="section" id="why" aria-labelledby="why-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">What is MetroMaya</span>
+            <h2 id="why-title">One trip to city hall, not three</h2>
+          </div>
+          <p>MetroMaya puts the slow parts of a business permit online. You know the fees, the documents and your time slot before you leave, and Maya keeps you company along the way.</p>
+        </div>
+        <div class="features">
+          <article class="feature">
+            <span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></span>
+            <h3>No surprises at the counter</h3>
+            <p>Pick your city, type of business and number of employees, and MetroMaya shows the fees, inspections and documents before you book.</p>
+          </article>
+          <article class="feature">
+            <span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+            <h3>Skip the queue</h3>
+            <p>Book a weekday slot up to 3 months ahead and walk in at your time. Every slot shows how many places are left, and no account is needed.</p>
+          </article>
+          <article class="feature">
+            <span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15"/><path d="M4 20v-5h5"/></svg></span>
+            <h3>Stay in control</h3>
+            <p>Your reference number lets you look up, move or cancel the booking yourself. No calls, no forms.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works: a full-width navy band -->
+    <section class="band" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="band-head">
+          <span class="eyebrow">How It Works</span>
+          <h2 id="how-title">Four steps to a confirmed slot</h2>
+          <p>Booking takes about three minutes. You get a reference number straight away.</p>
+        </div>
+        <ol class="sequence steps-flow">
+          <li>
+            <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/><path d="M8.5 11l1.5 1.5 3-3M8.5 16.5h7"/></svg></span>
+            <h4>Choose a service</h4>
+            <p>New permit, annual renewal, or an inspection visit.</p>
+          </li>
+          <li>
+            <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10"/><path d="M4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M10 20v-4.5h4V20"/></svg></span>
+            <h4>Describe your business</h4>
+            <p>Your type of business and number of employees set your fees and documents.</p>
+          </li>
+          <li>
+            <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M12 14h4M8 17h2"/></svg></span>
+            <h4>Pick an office, date and time</h4>
+            <p>Weekdays (except regular holidays), up to 3 months ahead, at a desk that serves your business.</p>
+          </li>
+          <li>
+            <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.5l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v8.8A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M8.5 14l2.2 2.2L15.5 12"/></svg></span>
+            <h4>Bring your documents</h4>
+            <p>Your confirmation lists exactly what to bring and what you will pay.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- What you pay -->
+    <section class="section" id="industries" aria-labelledby="ind-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">What you pay</span>
+            <h2 id="ind-title">Fees depend on what you run</h2>
+          </div>
+          <p>Your type of business sets the base fee and the inspections. Pick your city and business size to scale the fees and see any extra checks.</p>
+        </div>
+        <div class="fees-wrap">
+          <div class="rows" id="industry-rows"></div>
+          <div>
+            <label class="control fees-city" for="fees-city-select">City (Metro Manila)
+              <select id="fees-city-select"></select>
+            </label>
+            <h3 class="sizes-title">Business size</h3>
+            <p class="sizes-hint">Pick one to update the fees.</p>
+            <div class="size-grid" id="size-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Estimator -->
+    <section class="section section-white" id="estimate" aria-labelledby="est-title">
+      <div class="wrap estimate-wrap wrap-wide">
+        <div class="estimate-intro">
+          <span class="eyebrow">Fees Estimator</span>
+          <h2 id="est-title">How much will my permit cost?</h2>
+          <p>Choose a service and describe the business. The estimate updates as you type.</p>
+          <p class="estimate-note">Sample rates for a course project, not any city's official fees.</p>
+          <div class="est-maya" aria-hidden="true">
+            <div class="est-maya-fly">
+              <div class="est-maya-frames"><img src="/img/maya-hey-fly.webp" alt="" width="8048" height="485" loading="lazy"></div>
+              <div class="est-maya-frames est-maya-wink"><img src="/img/maya-hey-fly-wink.webp" alt="" width="8048" height="485" loading="lazy"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="estimator">
+          <div class="est-tabs" id="est-tabs" role="tablist" aria-label="Service"></div>
+          <div class="est-controls">
+            <label class="control">Type of business
+              <select id="est-industry"></select>
+            </label>
+            <label class="control">Employees
+              <input id="est-employees" type="number" min="1" max="100000" placeholder="e.g. 5" inputmode="numeric">
+            </label>
+            <label class="control" for="city-select">City (Metro Manila)
+              <select id="city-select"></select>
+            </label>
+          </div>
+
+          <div class="tiles" id="est-tiles" aria-live="polite"></div>
+
+          <div class="est-panels">
+            <div class="box">
+              <h4>Fee breakdown</h4>
+              <div id="est-fee"></div>
+            </div>
+            <div class="box">
+              <h4>Inspections</h4>
+              <ul class="insp-list" id="est-insp"></ul>
+              <div class="docs">
+                <h5 class="docs-title">Documents to bring</h5>
+                <ul class="doc-list" id="est-docs"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="est-cta">
+            <a class="btn btn-primary" id="est-book" href="/book.html">Book this service</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Offices -->
+    <section class="section" id="offices" aria-labelledby="off-title">
+      <div class="wrap offices-wrap">
+        <div class="split-head">
+          <span class="eyebrow">Offices</span>
+          <h2 id="off-title">Where to go</h2>
+          <p>A business permit passes through four desks at your city hall: permits and licensing, the treasurer, fire protection and health. <a href="#estimate" id="office-city-change">Change your city</a></p>
+          <ul class="hours">
+            <li><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Weekdays, 8:00 AM to 5:00 PM</li>
+            <li><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Book up to 3 months ahead; closed on regular holidays</li>
+          </ul>
+        </div>
+        <div class="office-card">
+          <div class="rows" id="office-rows" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing call to action -->
+    <section class="cta" aria-labelledby="cta-title">
+      <div>
+        <h2 id="cta-title">Ready to book your slot?</h2>
+        <p>Pick a service and get your reference number in minutes.</p>
+        <a class="btn btn-primary" href="/book.html">Book a slot</a>
+      </div>
+      <div class="cta-maya" aria-hidden="true">
+        <div class="cta-lift">
+          <img class="cta-rest" src="/img/maya-ta-da.png" alt="" width="450" height="375" loading="lazy">
+          <div class="cta-fly"><img src="/img/maya-hehe-fly.webp" alt="" width="7424" height="476" loading="lazy"></div>
+        </div>
+      </div>
+      <a class="to-top" href="/" aria-label="Back to top" title="Back to top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg>
+      </a>
+    </section>
+  </main>
+  <Fragment slot="scripts">
+    <script>import '@/client/landing.js';</script>
+  </Fragment>
+</Layout>

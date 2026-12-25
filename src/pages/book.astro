@@ -1,0 +1,202 @@
+---
+import Layout from '@/layouts/Layout.astro';
+---
+<Layout title="Book a slot · MetroMaya" current="/book.html" installable>
+  <link slot="head" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
+  <main id="main" class="page">
+    <div class="page-narrow">
+      <div class="page-title">
+        <div>
+          <span class="eyebrow">Booking</span>
+          <h1>Book a slot</h1>
+          <p>Takes about three minutes. You get a reference number at the end.</p>
+        </div>
+        <img src="/img/maya-hello.png" alt="" width="407" height="374">
+      </div>
+
+      <ol class="stepper" id="stepper" aria-label="Booking steps" hidden></ol>
+      <div class="draft-note no-print" id="draft-note" hidden role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+        <span id="draft-text"></span>
+        <button type="button" class="draft-reset" id="draft-reset">Start over</button>
+      </div>
+
+      <div class="card">
+        <!-- 0 Verify (only when the server has eGov settings): shown before the wizard -->
+        <section class="panel" id="panel-verify" hidden>
+          <h2>First, verify it’s you</h2>
+          <p class="hint">To keep out bots and spam, every booking starts with a quick identity check. Choose one.</p>
+          <div class="consent">
+            <input type="checkbox" id="verify-consent">
+            <label for="verify-consent">I have read the <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a> and agree to MetroMaya processing my identity details to verify me and book this appointment, under the Data Privacy Act of 2012 (RA 10173).</label>
+          </div>
+          <p class="hint consent-hint" id="consent-hint">Tick the box above to choose a way to verify.</p>
+          <div class="verify-options" id="verify-options" inert>
+            <div class="box verify-option" id="verify-egov" hidden>
+              <h3>Verify with eGovPH</h3>
+              <p class="hint">Sign in with your eGovPH account using a one-time code and your eGov PIN. Your name, email and mobile number are filled in for you.</p>
+              <div id="egov-login"></div>
+            </div>
+            <div class="box verify-option" id="verify-id" hidden>
+              <h3>Scan your ID</h3>
+              <p class="hint">Take or upload a clear photo of the front of a valid government ID, such as a driver’s license, PhilSys national ID, passport or UMID. Your name is read from it.</p>
+              <label class="btn btn-outline file-btn" id="id-file-btn">Take or upload a photo<input type="file" id="id-file" accept="image/jpeg,image/png,image/webp" hidden></label>
+              <p class="hint id-privacy">We read the text on your ID on our server, then an AI model (through AssemblyAI) picks out your details from that text. The photo is deleted right away and never stored. <a href="/privacy.html#id-scan" target="_blank" rel="noopener">How we handle it</a></p>
+            </div>
+          </div>
+          <div class="alert alert-error" id="verify-alert" hidden role="alert"></div>
+        </section>
+
+        <!-- 1 Service -->
+        <section class="panel" id="panel-service" hidden>
+          <h2>What do you need?</h2>
+          <div class="choices" id="service-choices"></div>
+          <div class="nav-row"><span></span><button class="btn btn-primary" data-next disabled>Continue</button></div>
+        </section>
+
+        <!-- 2 Business -->
+        <section class="panel" id="panel-business" hidden>
+          <h2>Tell us about your business</h2>
+          <p class="hint">Your city, type of business and number of employees set your fees, inspections and documents.</p>
+          <div class="form-split">
+            <form id="business-form" novalidate>
+              <div class="form-grid">
+                <h3 class="form-group-title">Business</h3>
+                <div class="field full"><label for="businessName">Business name</label><input id="businessName" name="businessName" autocomplete="organization" required></div>
+                <div class="field full"><label for="addressLine1">Address Line 1</label><input id="addressLine1" name="addressLine1" autocomplete="address-line1" placeholder="Unit/Block No./Street/Subdivision" required></div>
+                <div class="field"><label for="cityId">City (Metro Manila)</label><select id="cityId" name="cityId" required><option value="" selected disabled>Choose your city</option></select><small class="field-note" id="city-note" hidden></small></div>
+                <div class="field"><label for="barangay">Barangay</label><select id="barangay" name="barangay" required disabled><option value="" selected disabled>Choose a city first</option></select></div>
+                <div class="field"><label for="zip">ZIP code</label><input id="zip" name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="4 digits" required><small class="field-note" id="zip-note" hidden></small></div>
+                <div class="field field-spacer" aria-hidden="true"></div>
+                <div class="field"><label for="industryId">Type of business</label><select id="industryId" name="industryId" required><option value="" selected disabled>Choose one</option></select></div>
+                <div class="field"><label for="employees">Number of employees</label><input id="employees" name="employees" type="number" min="1" max="100000" inputmode="numeric" placeholder="e.g. 5" required></div>
+                <h3 class="form-group-title">Owner or representative</h3>
+                <div class="field full" id="verified-box" hidden><div class="alert alert-ok" id="verified-as" role="status"></div></div>
+                <div class="field full"><label for="ownerName">Full name</label><input id="ownerName" name="ownerName" autocomplete="name" required></div>
+                <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+                <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" maxlength="11" pattern="09[0-9]{9}" placeholder="09XXXXXXXXX" required></div>
+              </div>
+              <div class="alert alert-error" id="business-alert" hidden role="alert"></div>
+              <div class="nav-row"><button type="button" class="btn btn-outline" data-back>Back</button><button type="submit" class="btn btn-primary">Continue</button></div>
+            </form>
+
+            <aside class="live" aria-live="polite">
+              <h3>Your estimate</h3>
+              <div id="live-body"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3 Office -->
+        <section class="panel" id="panel-office" hidden>
+          <h2>Where would you like to go?</h2>
+          <p class="hint" id="office-hint"></p>
+          <div class="choices" id="office-choices"></div>
+          <div class="box office-checklist" id="office-checklist" hidden></div>
+          <div class="route-panel" id="route-panel" hidden>
+            <div class="office-map" id="office-map" role="region" aria-label="Map from your location to the office"></div>
+            <div class="route-bar">
+              <p class="route-info" id="route-info" aria-live="polite">This is the office. Use your location to see the fastest way there.</p>
+              <button type="button" class="btn btn-outline" id="locate-btn">Use my location</button>
+            </div>
+            <form class="route-from" id="route-from" novalidate>
+              <label for="route-from-input">Or type where you’re coming from</label>
+              <div class="route-from-row">
+                <input id="route-from-input" type="text" autocomplete="street-address" placeholder="e.g. SM North EDSA, or 12 Rizal St, Pasig">
+                <button type="submit" class="btn btn-outline">Show route</button>
+              </div>
+            </form>
+            <p class="hint route-note">Your location (or the place you type) is only used to draw the route on this page and isn’t saved. Routes are from OpenStreetMap and don’t include live traffic; Google Maps does.</p>
+          </div>
+          <div class="nav-row"><button class="btn btn-outline" data-back>Back</button><button class="btn btn-primary" data-next disabled>Continue</button></div>
+        </section>
+
+        <!-- 4 Date & time -->
+        <section class="panel" id="panel-when" hidden>
+          <h2>Pick a date and time</h2>
+          <p class="hint" id="date-hint">Weekdays only.</p>
+          <div class="cal-mount" id="cal" aria-label="Choose a date"></div>
+          <p class="day-status" id="day-status" role="status"></p>
+          <div class="waitlist no-print" id="waitlist" hidden>
+            <h3>This day is fully booked</h3>
+            <p>Want an email if a place opens on <strong id="wl-day"></strong>? Places go to whoever books first, and we only email you once.</p>
+            <form class="waitlist-form" id="waitlist-form" novalidate>
+              <label class="sr-only" for="wl-email">Email</label>
+              <input id="wl-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+              <button class="btn btn-primary" type="submit">Notify me</button>
+            </form>
+            <p class="waitlist-status" id="wl-status" role="status" hidden></p>
+          </div>
+          <div class="slots" id="slots" role="group" aria-label="Available times"></div>
+          <div class="alert alert-error" id="slot-alert" hidden role="alert"></div>
+          <div class="nav-row"><button class="btn btn-outline" data-back>Back</button><button class="btn btn-primary" data-next disabled>Continue</button></div>
+        </section>
+
+        <!-- 5 Review -->
+        <section class="panel" id="panel-review" hidden>
+          <h2>Check and confirm</h2>
+          <dl class="summary" id="review-summary"></dl>
+          <div class="review-cols">
+            <div class="box"><h4>Fee breakdown</h4><div id="review-fee"></div></div>
+            <div class="box">
+              <h4>Inspections</h4>
+              <ul class="insp-list" id="review-insp"></ul>
+              <div class="docs"><h5 class="docs-title">Documents to bring</h5><ul class="doc-list" id="review-docs"></ul></div>
+            </div>
+          </div>
+          <div class="alert alert-error" id="submit-alert" hidden role="alert"></div>
+          <div class="nav-row"><button class="btn btn-outline" data-back>Back</button><button class="btn btn-primary" id="confirm-btn">Confirm booking</button></div>
+        </section>
+
+        <!-- Done -->
+        <section class="panel" id="panel-done" hidden>
+          <div class="done-head">
+            <img src="/img/maya-hehehe.png" alt="Maya laughing and dancing" width="344" height="356">
+            <div>
+              <div class="alert alert-ok" role="status" style="margin-top:0;">Your slot is booked.</div>
+              <div class="ticket">
+                <div class="ticket-main">
+                  <div class="label">Your reference number</div>
+                  <div class="ref" id="done-ref"></div>
+                  <div class="ticket-sub">Business permit appointment · Show this at the business permits office</div>
+                </div>
+                <div class="ticket-stub" aria-hidden="true"><span>Claim stub</span></div>
+                <span class="ticket-status">Confirmed</span>
+              </div>
+            </div>
+          </div>
+          <div id="done-checkin"><button class="btn btn-outline btn-small no-print" id="done-print" type="button">Print booking confirmation</button></div>
+          <dl class="summary" id="done-summary"></dl>
+          <div class="review-cols">
+            <div class="box"><h4>Fee breakdown</h4><div id="done-fee"></div></div>
+            <div class="box">
+              <h4>Inspections</h4>
+              <ul class="insp-list" id="done-insp"></ul>
+              <div class="docs"><h5 class="docs-title">Documents to bring</h5><ul class="doc-list" id="done-docs"></ul></div>
+            </div>
+          </div>
+          <section class="pay-box" id="done-pay" aria-label="Payment"></section>
+          <div class="private-access no-print">
+            <h3>Save your private booking access</h3>
+            <div class="alert alert-ok" id="done-emailed" role="status" hidden></div>
+            <p>Your reference number is for office check-in. To view, move, or cancel the booking later, save the private link or access code below. Anyone with this code can manage your booking.</p>
+            <div class="field"><label for="done-access-code">Private access code</label><input id="done-access-code" readonly autocomplete="off"></div>
+            <button class="btn btn-outline btn-small" id="copy-manage-link" type="button">Copy private link</button>
+            <span id="copy-manage-status" role="status"></span>
+          </div>
+          <div class="nav-row no-print">
+            <a class="btn btn-outline" id="done-manage" href="/manage.html">Track this booking</a>
+            <div style="display:flex; gap:.75rem; flex-wrap:wrap;">
+              <a class="btn btn-primary" href="/book.html">Book another slot</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <Fragment slot="scripts">
+    <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
+    <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
+    <script>import '@/client/book.js';</script>
+  </Fragment>
+</Layout>

@@ -1,0 +1,16 @@
+---
+import Layout from '@/layouts/Layout.astro';
+---
+<Layout title="Pay (demo) · MetroMaya">
+  <main id="main" class="page">
+    <div class="checkout-wrap">
+      <div class="card checkout" id="checkout" aria-live="polite">
+        <p class="hint">Loading payment…</p>
+      </div>
+      <p class="hint checkout-foot">Prototype checkout. In production this would be your bank or e-wallet app paying the city treasurer through QR Ph or a government payment gateway.</p>
+    </div>
+  </main>
+  <Fragment slot="scripts">
+    <script>import '@/client/pay.js';</script>
+  </Fragment>
+</Layout>

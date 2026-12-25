@@ -1,0 +1,55 @@
+---
+import Footer from '@/components/Footer.astro';
+import Header from '@/components/Header.astro';
+import NoticeStrip from '@/components/NoticeStrip.astro';
+import styleUrl from '@/styles/style.css?url';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** This page's address, to mark its tab in the header. */
+  current?: string;
+  /** The home page: section tabs, and no skip link. */
+  home?: boolean;
+  /** Can be installed as an app (links the manifest). */
+  installable?: boolean;
+  /** Adds the "js" class before the page draws, which lets sections reveal on scroll. */
+  reveal?: boolean;
+  footer?: boolean;
+}
+const { title, description, current, home = false, installable = false, reveal = true, footer = true } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title}</title>
+  {description && <meta name="description" content={description}>}
+  <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  {installable && <link rel="manifest" href="/manifest.webmanifest">}
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#FBF7F0">
+  {installable && <meta name="apple-mobile-web-app-title" content="MetroMaya">}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;family=Lexend:wght@500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+  <script is:inline>(function(){var t=null;try{t=localStorage.getItem('metromaya.theme');}catch(e){}var dark=t==='dark'||(t!=='light'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);if(dark)document.documentElement.dataset.theme='dark';})();</script>
+  {reveal && <script is:inline>document.documentElement.classList.add('js');</script>}
+  <!-- Every form is sent by the page's own script. Until that has loaded, a submit must not put what was typed in the address. -->
+  <script is:inline>document.addEventListener('submit',function(e){e.preventDefault();},true);</script>
+  <slot name="head" />
+  <link rel="stylesheet" href={styleUrl}>
+  <slot name="styles" />
+</head>
+<body>
+  {!home && <a class="skip-link" href="#main">Skip to main content</a>}
+  <NoticeStrip />
+  <slot name="header"><Header home={home} current={current} /></slot>
+
+  <slot />
+  {footer && <Footer home={home} />}
+
+  <slot name="scripts" />
+</body>
+</html>

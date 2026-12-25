@@ -1,0 +1,31 @@
+{
+  "name": "metromaya",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node --env-file-if-exists=.env dist/server/entry.mjs",
+    "check": "astro check",
+    "test": "for t in tools/test_*.py; do python3 $t || exit 1; done"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.2.2",
+    "@astrojs/vercel": "^12.0.3",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@vercel/functions": "^4.0.8",
+    "astro": "^7.5.3",
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

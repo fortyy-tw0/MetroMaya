@@ -3,7 +3,7 @@
 # Needs Python 3 with numpy, scipy and Pillow (WebP support).
 set -euo pipefail
 cd "$(dirname "$0")"
-IMG=../../src/main/resources/static/img
+IMG=../../public/img
 python3 flap_hero.py
 python3 flap_estimator.py "$IMG/maya-hey-you.png" "$IMG/maya-hey-fly.webp"
 python3 flap_estimator.py src/maya-hey-you-wink.png "$IMG/maya-hey-fly-wink.webp"

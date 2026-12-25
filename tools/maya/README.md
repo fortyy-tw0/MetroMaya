@@ -1,6 +1,6 @@
 # Maya image tools
 
-These scripts build Maya's web assets in `src/main/resources/static/img/`. They need Python 3 with numpy, scipy and Pillow (with WebP support).
+These scripts build Maya's web assets in `public/img/`. They need Python 3 with numpy, scipy and Pillow (with WebP support).
 
 | Script | What it does |
 |---|---|

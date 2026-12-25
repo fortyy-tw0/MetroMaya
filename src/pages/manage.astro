@@ -1,0 +1,83 @@
+---
+import Layout from '@/layouts/Layout.astro';
+---
+<Layout title="Track a booking · MetroMaya" current="/manage.html" installable>
+  <!-- Takes the private access code out of the address before any other script loads. -->
+  <script slot="head" is:inline>try{var access=new URLSearchParams(location.hash.slice(1)).get('access');if(access){history.replaceState(null,'',location.pathname+location.search);sessionStorage.setItem('metromaya.incomingAccess',access);}}catch(e){}</script>
+  <main id="main" class="page">
+    <div class="page-narrow">
+      <div class="page-title">
+        <div>
+          <span class="eyebrow">Your booking</span>
+          <h1>Track a booking</h1>
+          <p>Enter your reference number and private access code to view, move or cancel your slot. The reference alone cannot open a booking.</p>
+        </div>
+        <img src="/img/maya-hey-you.png" alt="" width="383" height="365">
+      </div>
+
+      <div class="card">
+        <form class="lookup" id="lookup-form">
+          <div class="field">
+            <label for="ref">Reference number</label>
+            <input id="ref" name="ref" placeholder="BPL-20261120-ABCDE" autocomplete="off" autocapitalize="characters" required>
+          </div>
+          <div class="field">
+            <label for="access-code">Private access code</label>
+            <input id="access-code" name="access-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 7KQ4-M2XP" required>
+          </div>
+          <button class="btn btn-primary" type="submit">Find booking</button>
+        </form>
+        <p class="hint">This code was shown after booking and is included in your private link. If you lost it, ask office staff to issue a new one after they verify your identity.</p>
+        <div class="alert alert-error" id="lookup-alert" hidden role="alert"></div>
+      </div>
+
+      <div class="card saved-card no-print" id="saved-card" hidden>
+        <h2 class="saved-title">Saved on this device</h2>
+        <p class="hint">These open even without a signal, QR code included. To move, cancel or pay, enter the access code above.</p>
+        <ul class="saved-list" id="saved-list"></ul>
+      </div>
+
+      <div class="card" id="result" style="margin-top: 1.5rem;" hidden>
+        <p class="offline-note no-print" id="result-offline" hidden role="status"></p>
+        <div class="result-head">
+          <h2 id="result-ref"></h2>
+          <div class="result-actions no-print" id="head-actions">
+            <button class="btn btn-outline" id="reschedule-toggle">Move to another time</button>
+            <button class="btn btn-danger" id="cancel-btn">Cancel booking</button>
+          </div>
+        </div>
+        <span class="badge" id="result-status"></span>
+        <div id="result-checkin"><button class="btn btn-outline btn-small no-print" id="result-print" type="button">Print booking confirmation</button></div>
+        <dl class="summary" id="result-summary"></dl>
+        <div class="review-cols">
+          <div class="box"><h4>Fee breakdown</h4><div id="result-fee"></div></div>
+          <div class="box">
+            <h4>Inspections</h4>
+            <ul class="insp-list" id="result-insp"></ul>
+            <div class="docs"><h5 class="docs-title">Documents to bring</h5><ul class="doc-list" id="result-docs"></ul></div>
+          </div>
+        </div>
+        <section class="pay-box" id="result-pay" aria-label="Payment"></section>
+        <div class="alert alert-ok" id="result-alert" hidden role="status"></div>
+
+        <div id="actions" class="no-print">
+          <div id="reschedule-box" hidden style="margin-top:1.5rem; padding-top:1.5rem; border-top:1px solid var(--line);">
+            <h3>Choose a new date and time</h3>
+            <div class="cal-mount" id="new-cal" aria-label="Choose a new date"></div>
+            <p class="day-status" id="new-day-status" role="status"></p>
+            <p class="hint" id="new-date-hint"></p>
+            <div class="slots" id="new-slots" role="group" aria-label="Available times"></div>
+            <div class="alert alert-error" id="new-slot-alert" hidden role="alert"></div>
+            <div class="nav-row" style="justify-content:flex-start;">
+              <button class="btn btn-primary" id="reschedule-confirm" disabled>Confirm new time</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <Fragment slot="scripts">
+    <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
+    <script>import '@/client/manage.js';</script>
+  </Fragment>
+</Layout>

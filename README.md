@@ -52,22 +52,24 @@ Enter your reference number **and private access code** to see the booking, move
 
 | Part | Technology |
 | --- | --- |
-| Backend | **Java 21**, using the JDK's built-in HTTP server (`com.sun.net.httpserver`). No frameworks, no build tool, no external libraries. |
-| Frontend | **HTML, CSS and vanilla JavaScript**. Static pages served by the Java server. |
+| Framework | **[Astro](https://astro.build) 7** with **TypeScript**. Pages are built to plain HTML; the API runs as one server function. |
+| Frontend | HTML, CSS and vanilla JavaScript modules. No UI library is sent to the browser. |
 | Fonts | Lexend, Figtree and JetBrains Mono (Google Fonts) |
-| Database | **Supabase (PostgreSQL)**, reached through its REST API with Java's built-in HTTP client. Without Supabase settings, bookings are kept in memory for local testing. |
+| Database | **Supabase (PostgreSQL)**, through `@supabase/supabase-js` on the server only. Without Supabase settings, bookings are kept in memory for local testing. |
 | Data | Barangays come from the PSA's PSGC list and ZIP codes from the PHLPost directory. Regular holidays follow RA 9492 and the yearly proclamations. |
 | Mascot assets | Python 3 (NumPy, SciPy, Pillow) scripts in `tools/maya/` generate Maya's animation frames |
-| Hosting | **Vercel**, using its container runtime with the root `Dockerfile` |
+| Hosting | **Vercel**, with Astro's Vercel adapter |
+
+The setup follows our KahangKita project (TypeScript, Supabase, Vercel, a daily cron route). KahangKita uses Next.js; MetroMaya uses Astro because it is mostly fixed pages with a small API, so visitors download far less JavaScript.
 
 ### Object-oriented design
 
-The Java model is built around three class hierarchies:
+The model (`src/lib/models/`) is built around three class hierarchies:
 
 | What varies | Design | Classes |
 | --- | --- | --- |
 | Type of business | Abstract class with subclasses | `Industry` → `RetailIndustry`, `FoodIndustry`, `ManufacturingIndustry`, `ProfessionalServicesIndustry`, `HealthcareIndustry` |
-| Business size | Enum with constant-specific methods | `BusinessSize`: `MICRO`, `SMALL`, `MEDIUM`, `LARGE` |
+| Business size | Fixed set of constants, each overriding abstract methods | `BusinessSize`: `MICRO`, `SMALL`, `MEDIUM`, `LARGE` |
 | Service | Abstract class with a final template method `quote()` | `PermitService` → `NewPermitService`, `RenewalService`, `InspectionVisitService` |
 
 Storage goes through the `AppointmentRepository` interface, implemented by `SupabaseAppointmentRepository` (the live database) and `InMemoryAppointmentRepository` (local testing); holidays come from the `HolidayCalendar` interface.
@@ -77,46 +79,51 @@ Storage goes through the `AppointmentRepository` interface, implemented by `Supa
 ## Project structure
 
 ```
-src/main/java/appointment/
-  Main.java        starts the web server
-  model/           industries, business sizes, services, offices, fees, appointments
-  service/         booking rules, catalog, slot availability
-  repository/      AppointmentRepository and its in-memory implementation
-  web/             HTTP server, API routes, static file handler, JSON
-src/main/resources/static/
-  index.html       home page
-  book.html        booking wizard
-  manage.html      track, move or cancel a booking
-  css/, js/, img/  styles, scripts and Maya's images
-tools/             scripts that build Maya's animations and the barangay/ZIP data
-supabase/          database migration (the appointments table)
+src/
+  pages/           one .astro file per page; pages/api/ holds the API routes
+  layouts/         the shared page shell
+  components/      notice strip, header, footer
+  client/          the browser scripts, one per page, plus common.js
+  styles/          style.css and staff.css
+  lib/
+    models/        industries, business sizes, services, offices, fees, appointments
+    services/      booking rules, catalog, holidays, staff login, email, waitlist, ID scan, eGovPH
+    repositories/  the storage interfaces, in memory and in Supabase
+    app.ts         puts the services together from the environment variables
+    http.ts        shared request, reply and error handling for the API
+public/            Maya's images, icons, the web manifest and the service worker
+supabase/          database migrations
+tools/             tests, and the scripts that build Maya's animations and the barangay/ZIP data
 ```
 
 ---
 
 ## Running it locally
 
-**Requirements:** Java 21 (JDK).
+**Requirements:** [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
 git clone https://github.com/fortyy-tw0/MetroMaya.git
 cd MetroMaya
-./run.sh
+npm install
+npm run dev
 ```
 
-Then open [http://localhost:8080](http://localhost:8080). Set the `PORT` environment variable to use another port.
+Then open [http://localhost:4321](http://localhost:4321). To run the finished build instead, use `npm run build` and then `npm start` (`PORT` changes the port).
+
+Settings go in a `.env` file: copy `.env.example`, which lists them all.
 
 Without database settings, bookings are kept in memory and reset when the server restarts. To store them in Supabase:
 
-1. Run every SQL file in `supabase/migrations/` in timestamp order in your Supabase project (SQL Editor), or let the Supabase GitHub integration apply them. Staff login, the office queue, office settings, and notifications need the four migrations dated `20261119` through `20261122`.
-2. Set `SUPABASE_URL` (Project Settings → API) and `SUPABASE_SERVICE_ROLE_KEY` (or the newer secret key as `SUPABASE_SECRET_KEY`) as environment variables. Never put this key in the front end.
+1. Run every SQL file in `supabase/migrations/` in timestamp order in your Supabase project (SQL Editor), or let the Supabase GitHub integration apply them. Staff login, the office queue, office settings, and notifications need the migrations dated `20261119` through `20261122`, and the waitlist needs `20261123`.
+2. Set `SUPABASE_URL` (Project Settings → API) and `SUPABASE_SERVICE_ROLE_KEY` (or the newer secret key as `SUPABASE_SECRET_KEY`) in `.env`. Never put this key in the front end.
 
 ### Verify before booking (anti-bot)
 
 With eGov settings, `/book.html` opens on a **Verify** screen before the booking steps. The person chooses one of:
 
 - **Verify with eGovPH:** the eGov SSO "Login as eGov" widget (mobile OTP and eGov PIN). Name, email and mobile are filled in. Needs `EGOV_BASE_URL`, `EGOV_PARTNER_CODE`, `EGOV_PARTNER_SECRET` ([eGov SSO](https://platforms.e.gov.ph/api-catalogs/egov-sso)).
-- **Scan your ID:** a photo of a government ID. The server reads its text with [Tesseract](https://github.com/tesseract-ocr/tesseract) OCR, keeping each line's position on the card, then an LLM (default `claude-sonnet-5-5`) through [AssemblyAI's LLM Gateway](https://www.assemblyai.com/docs/llm-gateway/quickstart) sorts the lines into name, birth date, ID number and expiry. The gateway only takes text, so it never sees the photo; the photo is deleted right after OCR. The name is filled in; expired IDs and non-IDs are rejected. Needs `ASSEMBLYAI_API_KEY` and Tesseract (`brew install tesseract` locally; the Dockerfile installs it). Optional: `ID_SCAN_MODEL`, `TESSERACT_PATH`.
+- **Scan your ID:** a photo of a government ID. The server reads its text with [Tesseract.js](https://github.com/naptha/tesseract.js) OCR, keeping each line's position on the card, then an LLM (default `claude-sonnet-5-5`) through [AssemblyAI's LLM Gateway](https://www.assemblyai.com/docs/llm-gateway/quickstart) sorts the lines into name, birth date, ID number and expiry. The gateway only takes text, so it never sees the photo; the photo is only held in memory and is dropped right after OCR. The name is filled in; expired IDs and non-IDs are rejected. Needs `ASSEMBLYAI_API_KEY`. Optional: `ID_SCAN_MODEL`.
 
 Either way the server returns a signed 30-minute pass that booking requires; the booker's name comes from it and can't be edited. Each verified person can hold at most 3 active bookings. Run `supabase/migrations/20261115000000_add_verified_id.sql` first. Without any eGov settings anyone can book, as before. Secrets stay on the server.
 
@@ -161,6 +168,19 @@ The booking wizard waits for the selected office's current checklist before appl
 
 To test a full day, set `ALLOW_DEMO_SEED=true` on a test server, sign in as admin, choose an office and open date, and use **Fully booked day simulation**. The action fills remaining slots with clearly marked synthetic records. Keep this flag off in production.
 
-For email confirmations, reminders, and office-change notices, configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (a verified sender), `PUBLIC_BASE_URL` (the site's HTTPS origin), and a separate random `MANAGEMENT_LINK_KEY` of at least 32 characters. Email is off until all four are present. A background check runs hourly for tomorrow's reminders; admins can also trigger it from the IT page. The server logs sent events and uses provider idempotency keys to avoid repeat emails. If an office closes a booked day, the district head sees affected applicants and whether emails were sent; the booking stays in place until moved. Email delivery needs a configured provider and does not by itself prove the applicant received it.
+For email confirmations, reminders, and office-change notices, configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (a verified sender), `PUBLIC_BASE_URL` (the site's HTTPS origin), and a separate random `MANAGEMENT_LINK_KEY` of at least 32 characters. Email is off until all four are present. Once a day, at about 5 PM Manila time, Vercel calls `/api/cron` to send tomorrow's reminders (set `CRON_SECRET`, or the call is refused); admins can also send them from the IT page. The server logs sent events and uses provider idempotency keys to avoid repeat emails. If an office closes a booked day, the district head sees affected applicants and whether emails were sent; the booking stays in place until moved. Email delivery needs a configured provider and does not by itself prove the applicant received it.
 
-Run `python3 tools/test_booking_access.py`, `python3 tools/test_staff_access.py`, and `python3 tools/test_notifications.py` for the access, operations, and mocked email checks.
+### Tests
+
+```bash
+npm run check
+npm test
+```
+
+`check` looks for type errors. `test` builds the site and runs the booking access, staff, email and waitlist checks in `tools/test_*.py` against it (Python 3, no packages needed).
+
+---
+
+## Deploying
+
+Pushing to `main` deploys to Vercel. `vercel.json` sets the framework (Astro), the region (Singapore, near the database) and the daily reminder schedule.

@@ -1,6 +1,6 @@
 """Hero flap strip: maya-ta-da.png -> maya-fly-frames.webp (16 frames, body still, wings bend about the shoulders)."""
 from pathlib import Path
-IMG = Path(__file__).resolve().parents[2] / 'src/main/resources/static/img'
+IMG = Path(__file__).resolve().parents[2] / 'public/img'
 import numpy as np, math
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
