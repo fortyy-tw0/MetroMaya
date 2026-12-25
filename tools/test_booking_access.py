@@ -55,6 +55,9 @@ def main():
         else:
             raise AssertionError("Test server did not start")
 
+        status, ping = request(base, "/api/keepalive")
+        assert status == 200 and ping["reads"] == 17, ping
+
         today = date.fromisoformat(config["today"])
         for offset in range(1, 8):
             day = (today + timedelta(days=offset)).isoformat()

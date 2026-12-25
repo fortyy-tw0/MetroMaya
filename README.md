@@ -170,6 +170,10 @@ To test a full day, set `ALLOW_DEMO_SEED=true` on a test server, sign in as admi
 
 For email confirmations, reminders, and office-change notices, configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (a verified sender), `PUBLIC_BASE_URL` (the site's HTTPS origin), and a separate random `MANAGEMENT_LINK_KEY` of at least 32 characters. Email is off until all four are present. Once a day, at about 5 PM Manila time, Vercel calls `/api/cron` to send tomorrow's reminders (set `CRON_SECRET`, or the call is refused); admins can also send them from the IT page. The server logs sent events and uses provider idempotency keys to avoid repeat emails. If an office closes a booked day, the district head sees affected applicants and whether emails were sent; the booking stays in place until moved. Email delivery needs a configured provider and does not by itself prove the applicant received it.
 
+### Keeping the free database awake
+
+Supabase pauses free projects after about a week of little activity. Once a day Vercel calls `/api/keepalive`, which reads every office's settings to keep the project active. It needs no setup and changes nothing.
+
 ### Tests
 
 ```bash
