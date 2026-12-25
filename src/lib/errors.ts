@@ -25,6 +25,11 @@ export class AccessDenied extends AppError {
   constructor(status: number, message: string) { super(message, status); }
 }
 
+/** One visitor is asking for too much, too fast. */
+export class TooManyRequests extends AppError {
+  constructor(message: string) { super(message, 429); }
+}
+
 /** The database or an outside service could not be reached. */
 export class Unavailable extends AppError {
   constructor(message: string) { super(message, 503); }

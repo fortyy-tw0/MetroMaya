@@ -4,23 +4,23 @@ import { AccessDenied, InvalidInput, NotFound } from '../errors';
 import { StaffAccount, USERNAME, type Role } from '../models/StaffAccount';
 import type { StaffAccountRepository } from '../repositories/types';
 import type { Catalog } from './Catalog';
+import { LIMITS, type RateLimiter } from './RateLimiter';
 
 const SESSION_SECONDS = 8 * 60 * 60;
-const LOCK_SECONDS = 15 * 60;
-const MAX_FAILURES = 5;
 const MIN_PASSWORD = 12;
 
 /** Password login and stateless, signed eight-hour staff sessions. */
 export class StaffAuth {
   private readonly adminUsername: string;
   private readonly sessionKey: string | null;
-  private readonly failures = new Map<string, { count: number; firstAt: number }>();
+  private readonly adminPassword: string | null;
 
   constructor(private readonly accounts: StaffAccountRepository, private readonly catalog: Catalog,
-              private readonly clock: LocalClock, adminUsername: string | null,
-              private readonly adminPassword: string | null, sessionSecret: string | null) {
+              private readonly clock: LocalClock, private readonly limits: RateLimiter, adminUsername: string | null,
+              adminPassword: string | null, sessionSecret: string | null) {
     this.adminUsername = adminUsername?.toLowerCase() ?? 'admin';
     if (!USERNAME.test(this.adminUsername)) throw new Error('STAFF_ADMIN_USERNAME has an invalid format.');
+    this.adminPassword = adminPassword && adminPassword.length >= MIN_PASSWORD ? adminPassword : null;
     this.sessionKey = sessionSecret && sessionSecret.length >= 32 ? sessionSecret : null;
   }
 
@@ -28,24 +28,23 @@ export class StaffAuth {
 
   private seconds(): number { return Math.floor(this.clock.now().getTime() / 1000); }
 
-  async login(username: string | undefined, password: string | undefined) {
-    if (!this.configured) throw new AccessDenied(503, 'Staff login needs STAFF_ADMIN_PASSWORD and STAFF_SESSION_SECRET on the server.');
+  /**
+   * Failed tries are counted per connection (`visitor`), not per account: locking the account itself would let
+   * anyone keep the real admin out by guessing badly on purpose.
+   */
+  async login(username: string | undefined, password: string | undefined, visitor: string) {
+    if (!this.configured) throw new AccessDenied(503, 'Staff login needs STAFF_ADMIN_PASSWORD (12 characters or more) and STAFF_SESSION_SECRET (32 or more) on the server.');
     const name = username?.trim().toLowerCase() ?? '';
-    const now = this.seconds();
+    const target = visitor + '|' + name;
+    // counted before checking, so that many tries at the same moment can't slip through
+    await this.limits.check(LIMITS.loginAny, visitor);
+    await this.limits.check(LIMITS.login, target);
     const account = await this.account(name);
-    const failureKey = account ? name : '_unknown';
-    if (now - (this.failures.get(failureKey)?.firstAt ?? 0) >= LOCK_SECONDS) this.failures.delete(failureKey);
-    if ((this.failures.get(failureKey)?.count ?? 0) >= MAX_FAILURES) {
-      throw new AccessDenied(429, 'Too many sign-in attempts. Try again in 15 minutes.');
-    }
     const valid = account?.active && password !== undefined && (name === this.adminUsername
       ? sameSecret(this.adminPassword!, password) : await verifyPassword(password, account.passwordHash));
-    if (!account || !valid) {
-      const failed = this.failures.get(failureKey) ?? { count: 0, firstAt: now };
-      this.failures.set(failureKey, { ...failed, count: failed.count + 1 });
-      throw new AccessDenied(401, 'Username or password is incorrect.');
-    }
-    this.failures.delete(failureKey);
+    if (!account || !valid) throw new AccessDenied(401, 'Username or password is incorrect.');
+    await Promise.all([this.limits.forgive(LIMITS.loginAny, visitor), this.limits.forgive(LIMITS.login, target)]);
+    const now = this.seconds();
     const payload = Buffer.from(`${name}:${now + SESSION_SECONDS}:${this.credentialVersion(account)}`).toString('base64url');
     const unsigned = payload + '.' + randomToken(12);
     return { token: unsigned + '.' + this.sign(unsigned), account };

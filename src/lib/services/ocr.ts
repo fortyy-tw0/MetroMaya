@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import sharp from 'sharp';
+import { Unavailable } from '../errors';
 import { createWorker, OEM, PSM, type Worker } from 'tesseract.js';
 
 // Tesseract runs in a worker thread that starts from its own file. Naming it through require.resolve lets Vercel's
@@ -12,6 +13,29 @@ const ENGLISH = require.resolve('@tesseract.js-data/eng/4.0.0_best_int/eng.train
 /** The photo is scaled so its longer side is about this many pixels. */
 const TARGET = 2000;
 
+/** The most pixels a photo may have: phones' full-size photos fit. A tiny file can claim to be a gigantic picture. */
+const MAX_PIXELS = 64_000_000;
+/** A larger photo is shrunk to this longer side as it is opened; the text on an ID stays readable. */
+const MAX_SIDE = 4096;
+
+/** Scans running at once on this server, and how many may wait: each one needs a lot of memory. */
+const MAX_RUNNING = 2, MAX_WAITING = 12;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function turn<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= MAX_RUNNING) {
+    if (waiting.length >= MAX_WAITING) throw new Unavailable('Many IDs are being scanned right now. Please try again in a minute.');
+    await new Promise<void>((resolve) => waiting.push(resolve));   // the scan that ends hands over its place
+  } else running++;
+  try {
+    return await work();
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); else running--;
+  }
+}
+
 /**
  * Text recognition for ID photos, inside this server (Tesseract compiled to WebAssembly). The photo stays in memory
  * and is never written to disk.
@@ -21,10 +45,14 @@ const TARGET = 2000;
  * photo as uploaded. Glare or a small photo can make one pass cut a word short ("AGAT" for "AGATHA"); another pass
  * usually reads it whole. Empty when nothing could be read.
  */
-export async function readCard(photo: Buffer): Promise<string[]> {
+export const readCard = (photo: Buffer): Promise<string[]> => turn(() => read(photo));
+
+async function read(photo: Buffer): Promise<string[]> {
   // phones store "rotated" as a note in the file; apply it
-  const upright = await sharp(photo).rotate().png().toBuffer().catch(() => null);
-  if (!upright) return [];   // a damaged file: nothing to read
+  const upright = await sharp(photo, { limitInputPixels: MAX_PIXELS }).rotate()
+    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
+    .png().toBuffer().catch(() => null);
+  if (!upright) return [];   // a damaged or gigantic file: nothing to read
   const clean = await cleanUp(upright);
   let worker: Worker | null = null;
   try {

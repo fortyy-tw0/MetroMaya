@@ -12,10 +12,11 @@ import { checklist, closure, OfficePolicy, type Checklist, type Closure } from '
 import { Payment } from '../models/Payment';
 import type { Quote } from '../models/PermitService';
 import { parseRole, StaffAccount, USERNAME } from '../models/StaffAccount';
+import { InMemoryRateLimitRepository } from './memory';
 import type { Catalog } from '../services/Catalog';
 import {
   tally, type AppointmentRepository, type CountByTime, type NotificationEventRepository, type OfficePolicyRepository,
-  type StaffAccountRepository, type WaitlistRepository,
+  type RateLimitRepository, type StaffAccountRepository, type WaitlistRepository,
 } from './types';
 
 // Rows come back as plain JSON; each repository turns them into checked model objects below.
@@ -338,5 +339,19 @@ export class SupabaseWaitlistRepository implements WaitlistRepository {
   async markNotified(id: string) {
     check(await this.db.from('waitlist').update({ notified_at: new Date().toISOString() }).eq('id', id),
       SupabaseWaitlistRepository.DOWN);
+  }
+}
+
+/** Shared by all server instances. If the database can't count, this instance counts on its own instead. */
+export class SupabaseRateLimitRepository implements RateLimitRepository {
+  private readonly local = new InMemoryRateLimitRepository();
+  constructor(private readonly db: SupabaseClient) {}
+
+  async hit(bucket: string, windowSeconds: number, amount: number) {
+    const { data, error } = await this.db.rpc('hit_rate_limit',
+      { p_bucket: bucket, p_window_seconds: windowSeconds, p_amount: amount });
+    if (!error && typeof data === 'number') return data;
+    console.error(`Request limits are counted per server only (${error?.code ?? 'unexpected answer'}).`);
+    return this.local.hit(bucket, windowSeconds, amount);
   }
 }

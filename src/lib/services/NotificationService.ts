@@ -4,6 +4,7 @@ import type { Appointment } from '../models/Appointment';
 import type { Office } from '../models/Office';
 import type { NotificationEventRepository } from '../repositories/types';
 import type { AppointmentService, BookingResult } from './AppointmentService';
+import { LIMITS, type RateLimiter } from './RateLimiter';
 
 export interface MailSettings {
   apiKey: string | null;
@@ -42,7 +43,8 @@ export class NotificationService {
   private readonly base: string | null;
 
   constructor(private readonly appointments: AppointmentService, private readonly events: NotificationEventRepository,
-              private readonly vault: LinkVault, private readonly clock: LocalClock, private readonly mail: MailSettings) {
+              private readonly vault: LinkVault, private readonly clock: LocalClock,
+              private readonly limits: RateLimiter, private readonly mail: MailSettings) {
     this.base = mail.publicBaseUrl?.replace(/\/+$/, '') ?? null;
   }
 
@@ -64,6 +66,7 @@ export class NotificationService {
    */
   async confirmation({ appointment: a, managementToken: code }: BookingResult): Promise<boolean> {
     if (!this.canSendConfirmation || a.demoRecord) return false;
+    if (!await this.limits.allow(LIMITS.emailTo, a.applicant.email)) return false;   // the page still shows the code
     const link = this.link(a, code);
     const manage = this.base + '/manage.html';
     const office = a.office.name + ', ' + a.office.address;

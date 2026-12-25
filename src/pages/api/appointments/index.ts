@@ -1,6 +1,7 @@
 import { app } from '@/lib/app';
 import { parseDate, parseTime } from '@/lib/dates';
-import { api, json, parseEmployees, readForm } from '@/lib/http';
+import { api, json, limit, parseEmployees, readForm } from '@/lib/http';
+import { LIMITS } from '@/lib/services/RateLimiter';
 import { bookingResultJson } from '@/lib/json';
 import { Applicant } from '@/lib/models/Applicant';
 import { Business } from '@/lib/models/Business';
@@ -9,6 +10,7 @@ export const prerender = false;
 
 /** Books a slot. Needs verifyPass when verification is on. The private access code is in this reply only. */
 export const POST = api(async (ctx) => {
+  await limit(ctx, LIMITS.book);
   const { appointments, catalog, notifications, passes } = app();
   const form = await readForm(ctx);
   const business = Business.of(form.businessName, form.businessAddress, catalog.industry(form.industryId), parseEmployees(form.employees));

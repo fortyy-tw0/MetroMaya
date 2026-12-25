@@ -1,10 +1,11 @@
 import type { APIContext, APIRoute } from 'astro';
 import { app } from './app';
 import { parseDate } from './dates';
-import { AppError, InvalidInput } from './errors';
+import { AppError, InvalidInput, NotFound } from './errors';
 import { appointmentData } from './json';
 import type { Appointment } from './models/Appointment';
 import type { Role, StaffAccount } from './models/StaffAccount';
+import { LIMITS, network, type Limit } from './services/RateLimiter';
 
 /** Form fields or query parameters. A missing one is undefined. */
 export type Fields = Partial<Record<string, string>>;
@@ -30,6 +31,33 @@ export function api(handler: (ctx: APIContext) => unknown): APIRoute {
       return json({ error: 'Something went wrong on our side. Please try again.' }, 500);
     }
   };
+}
+
+/** The connection a request comes from. Vercel sets the address itself, so a visitor can't fake it. */
+export function visitor(ctx: APIContext): string {
+  try {
+    return network(ctx.clientAddress);
+  } catch {
+    return 'unknown';   // the server couldn't tell
+  }
+}
+
+/** Counts this request against the visitor's limits; throws when one is used up. */
+export async function limit(ctx: APIContext, ...limits: Limit[]): Promise<void> {
+  for (const each of limits) await app().limits.check(each, visitor(ctx));
+}
+
+/** A route opened with a booking's private access code. Only wrong codes count towards the limit. */
+export function managedApi(handler: (ctx: APIContext, code: string | null) => unknown): APIRoute {
+  return api(async (ctx) => {
+    app().limits.refuseIfFull(LIMITS.wrongCode, visitor(ctx));
+    try {
+      return await handler(ctx, ctx.request.headers.get('X-Management-Token'));
+    } catch (e) {
+      if (e instanceof NotFound) await limit(ctx, LIMITS.wrongCode);
+      throw e;
+    }
+  });
 }
 
 /** A route for staff: signs the caller in first, then checks their role (any role when none are named). */
@@ -67,9 +95,6 @@ export const unknownEndpoint: APIRoute = () => json({ error: 'Unknown API endpoi
 export const unknownStaffEndpoint = staffApi([], () => json({ error: 'Unknown staff endpoint.' }, 404));
 
 export const query = (ctx: APIContext): Fields => Object.fromEntries(ctx.url.searchParams);
-
-/** The private access code that opens one booking. */
-export const accessCode = (ctx: APIContext) => ctx.request.headers.get('X-Management-Token');
 
 /** The body, refusing to read more than `max` bytes of it. */
 export async function readBody(request: Request, max: number, tooLarge: string): Promise<Buffer> {

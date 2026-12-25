@@ -59,6 +59,7 @@ export class IdScanner {
     try {
       lines = await readCard(photo);
     } catch (e) {
+      if (e instanceof Unavailable) throw e;   // busy
       console.error('ID text recognition failed: ' + (e instanceof Error ? e.name : typeof e));
       throw unavailable();
     }

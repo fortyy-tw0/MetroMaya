@@ -5,7 +5,7 @@ import type { OfficePolicy } from '../models/OfficePolicy';
 import type { StaffAccount } from '../models/StaffAccount';
 import {
   tally, type AppointmentRepository, type CountByTime, type NotificationEventRepository, type OfficePolicyRepository,
-  type StaffAccountRepository, type WaitlistEntry, type WaitlistRepository,
+  type RateLimitRepository, type StaffAccountRepository, type WaitlistEntry, type WaitlistRepository,
 } from './types';
 
 /** Keeps appointments in memory for a quick local run. Data is lost when the server restarts. */
@@ -105,4 +105,18 @@ export class InMemoryWaitlistRepository implements WaitlistRepository {
   }
 
   async markNotified(id: string) { this.entries = this.entries.filter((e) => e.id !== id); }
+}
+
+export class InMemoryRateLimitRepository implements RateLimitRepository {
+  private readonly counts = new Map<string, { hits: number; expiresAt: number }>();
+
+  async hit(bucket: string, windowSeconds: number, amount: number) {
+    const now = Date.now();
+    if (this.counts.size > 10_000) for (const [key, c] of this.counts) if (c.expiresAt <= now) this.counts.delete(key);
+    const current = this.counts.get(bucket);
+    const live = current && current.expiresAt > now ? current : { hits: 0, expiresAt: now + windowSeconds * 1000 };
+    live.hits = Math.max(0, live.hits + amount);
+    this.counts.set(bucket, live);
+    return live.hits;
+  }
 }

@@ -2,11 +2,11 @@ import { LinkVault } from './crypto';
 import { LocalClock } from './dates';
 import {
   InMemoryAppointmentRepository, InMemoryNotificationEventRepository, InMemoryOfficePolicyRepository,
-  InMemoryStaffAccountRepository, InMemoryWaitlistRepository,
+  InMemoryRateLimitRepository, InMemoryStaffAccountRepository, InMemoryWaitlistRepository,
 } from './repositories/memory';
 import {
   supabaseAdmin, SupabaseAppointmentRepository, SupabaseNotificationEventRepository, SupabaseOfficePolicyRepository,
-  SupabaseStaffAccountRepository, SupabaseWaitlistRepository,
+  SupabaseRateLimitRepository, SupabaseStaffAccountRepository, SupabaseWaitlistRepository,
 } from './repositories/supabase';
 import { AppointmentService } from './services/AppointmentService';
 import { Catalog } from './services/Catalog';
@@ -14,6 +14,7 @@ import { EgovVerifier } from './services/EgovVerifier';
 import { PhilippineHolidayCalendar } from './services/holidays';
 import { IdScanner } from './services/IdScanner';
 import { NotificationService } from './services/NotificationService';
+import { RateLimiter } from './services/RateLimiter';
 import { StaffAuth } from './services/StaffAuth';
 import { VerificationPass } from './services/verification';
 import { WaitlistService } from './services/WaitlistService';
@@ -41,20 +42,23 @@ function createApp() {
     staff: new SupabaseStaffAccountRepository(db),
     events: new SupabaseNotificationEventRepository(db),
     waitlist: new SupabaseWaitlistRepository(db),
+    limits: new SupabaseRateLimitRepository(db),
   } : {
     appointments: new InMemoryAppointmentRepository(),
     policies: new InMemoryOfficePolicyRepository(),
     staff: new InMemoryStaffAccountRepository(),
     events: new InMemoryNotificationEventRepository(),
     waitlist: new InMemoryWaitlistRepository(),
+    limits: new InMemoryRateLimitRepository(),
   };
+  const limits = new RateLimiter(store.limits, supabaseKey ?? 'local');
 
   const appointments = new AppointmentService(store.appointments, catalog, clock, new PhilippineHolidayCalendar(), store.policies, vault);
-  const notifications = new NotificationService(appointments, store.events, vault, clock, {
+  const notifications = new NotificationService(appointments, store.events, vault, clock, limits, {
     apiKey: env('RESEND_API_KEY'), from: env('RESEND_FROM_EMAIL'),
     publicBaseUrl: env('PUBLIC_BASE_URL'), endpoint: env('RESEND_API_URL'),
   });
-  const staff = new StaffAuth(store.staff, catalog, clock,
+  const staff = new StaffAuth(store.staff, catalog, clock, limits,
     env('STAFF_ADMIN_USERNAME'), env('STAFF_ADMIN_PASSWORD'), env('STAFF_SESSION_SECRET'));
 
   // "Verify with eGovPH" and "Scan your ID". When either is on, the booking page asks for one first; otherwise
@@ -69,12 +73,12 @@ function createApp() {
     ? new VerificationPass(env('VERIFY_PASS_SECRET') ?? `${egovSecret}|${assemblyAiKey}`, clock.now) : null;
 
   if (!db) console.log('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set: bookings are kept in memory only.');
-  if (!staff.configured) console.log('Staff login is off until STAFF_ADMIN_PASSWORD and a 32-character STAFF_SESSION_SECRET are set.');
+  if (!staff.configured) console.log('Staff login is off until STAFF_ADMIN_PASSWORD (12 characters or more) and a 32-character STAFF_SESSION_SECRET are set.');
   if (!notifications.canSendConfirmation) console.log('Booking email is off until RESEND_API_KEY, RESEND_FROM_EMAIL and PUBLIC_BASE_URL are set.');
   else if (!notifications.configured) console.log('Booking confirmation emails are on; reminders also need MANAGEMENT_LINK_KEY.');
 
   return {
-    catalog, appointments, notifications, staff, egov, idScanner, passes,
+    catalog, appointments, notifications, staff, egov, idScanner, passes, limits,
     waitlist: new WaitlistService(appointments, store.waitlist, notifications),
     persistent: db !== null,
   };

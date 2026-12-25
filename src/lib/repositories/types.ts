@@ -59,6 +59,12 @@ export interface WaitlistRepository {
   markNotified(id: string): Promise<void>;
 }
 
+/** Counts per bucket that start again when their window has passed. */
+export interface RateLimitRepository {
+  /** Adds `amount` (which may be negative) and returns the new count. */
+  hit(bucket: string, windowSeconds: number, amount: number): Promise<number>;
+}
+
 /** Adds one booking to a per-day, per-time count. */
 export function tally(counts: Map<IsoDate, CountByTime>, date: IsoDate, time: IsoTime): void {
   const day = counts.get(date) ?? new Map<IsoTime, number>();
