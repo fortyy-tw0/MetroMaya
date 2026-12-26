@@ -38,7 +38,7 @@ Fees, inspections, documents, identity verification and a confirmed office slot 
 
 - Name **MetroMaya**; slogan **"Skip the line, get on business."**
 - **Maya**, a Eurasian tree sparrow dressed as a mail carrier, is the guide. Confirmed Nov 2026: she stays, as a guide beside forms and help, not the hero centrepiece. Her art rules (seamless animation, never changes size or jumps position, wing tips never cropped) still apply.
-  - Named exception (user-requested earlier, recorded in CLAUDE.md): on the closing banner, hovering or focusing **Book a slot** lifts Maya 42px into a flying strip scaled 1.12 so her flying size matches her standing size.
+  - Named exception (user-requested earlier, recorded in the README's developer notes): on the closing banner, hovering or focusing **Book a slot** lifts Maya 42px into a flying strip scaled 1.12 so her flying size matches her standing size.
 - Existing user preferences that still bind: no glow effects; no pill-shaped nav highlight; sections reveal on scroll and hide again when scrolled back up (reduced-motion: fade only).
 
 ## Evidence on Hand
